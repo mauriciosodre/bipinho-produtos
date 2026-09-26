@@ -376,8 +376,14 @@ def main() -> None:
         'licenca': 'Open Database License (ODbL) 1.0; conteúdos: Database Contents License (DbCL) 1.0',
         'gerado_em': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'produtos': str(len(produtos)),
-        'script': 'scripts/normalizar_off.py',
+        'script': 'https://github.com/mauriciosodre/bipinho-produtos',
     }
+    # A revisão do OFF de onde veio o superconjunto (extracao.json do extrair_off.py, ao lado).
+    extracao = os.path.join(os.path.dirname(os.path.abspath(entrada)), 'extracao.json')
+    if os.path.exists(extracao):
+        with open(extracao, encoding='utf-8') as f:
+            e = json.load(f)
+        meta.update({k: str(e[k]) for k in ('revisao', 'revisao_data') if e.get(k)})
     db.executemany('INSERT INTO meta VALUES (?, ?)', sorted(meta.items()))
     db.commit()
     db.execute('VACUUM')

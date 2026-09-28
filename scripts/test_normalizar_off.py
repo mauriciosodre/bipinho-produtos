@@ -154,6 +154,9 @@ class Abrangencia(unittest.TestCase):
         self.assertTrue(entra(['es', 'loja'], {'lidl'}))
         self.assertFalse(entra(['loja'], {'lidl'}))  # Lidl da Alemanha, sem Península
         self.assertFalse(entra(['es'], set()))       # Espanha sem rede com lojas cá
+        self.assertFalse(entra(['es'], set(), 1))    # … lido por uma só pessoa
+        self.assertTrue(entra(['es'], set(), 2))     # … mas os mais lidos entram (28/09/2026)
+        self.assertFalse(entra(['loja'], {'lidl'}, 50))  # as leituras só valem para Espanha
 
 
 if __name__ == '__main__':

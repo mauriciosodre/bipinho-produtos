@@ -19,7 +19,7 @@ Regras (decisão do Mauricio a 26/09/2026: "máximo de códigos, nomes legíveis
   se percebe ou os dois discordam (melhor sem quantidade do que com uma errada).
 
 Uso:
-    python scripts/normalizar_off.py <superconjunto.jsonl.gz> <pasta-de-saida>
+    python scripts/normalizar_off.py <superconjunto.jsonl.gz> [<outro superconjunto>...] <pasta-de-saida>
 
 Dados: Open Food Facts (https://world.openfoodfacts.org), ODbL 1.0 / DbCL 1.0.
 """
@@ -47,13 +47,19 @@ LOJAS_PT = {
 LOJAS_IBERICAS = {'lidl', 'aldi', 'auchan', 'intermarche', 'dia', 'e-leclerc', 'leclerc', 'spar', 'makro'}
 
 
-def entra(motivos: list[str], lojas: set[str]) -> bool:
+# Produtos de Espanha sem rede ibérica marcada entram quando pelo menos esta quantidade de pessoas
+# os leu no OFF (decisão do Mauricio, 28/09/2026: "só os mais lidos da Espanha"; o Monster, por
+# exemplo, está no OFF como vendido em Espanha numa loja qualquer).
+LEITURAS_ESPANHA = 2
+
+
+def entra(motivos: list[str], lojas: set[str], scans: int = 0) -> bool:
     m = set(motivos)
     if m & {'pt', 'gs1pt', 'marca'}:
         return True
     if lojas & LOJAS_PT:
         return True
-    return 'es' in m and bool(lojas & LOJAS_IBERICAS)
+    return 'es' in m and (bool(lojas & LOJAS_IBERICAS) or scans >= LEITURAS_ESPANHA)
 
 
 # --- Códigos ------------------------------------------------------------------------------
@@ -318,7 +324,10 @@ CREATE TABLE meta (chave TEXT PRIMARY KEY, valor TEXT NOT NULL) STRICT, WITHOUT 
 
 
 def main() -> None:
-    entrada, pasta = sys.argv[1], sys.argv[2]
+    *entradas, pasta = sys.argv[1:]
+    if not entradas:
+        sys.exit('uso: normalizar_off.py <superconjunto.jsonl.gz> [<outro>...] <pasta-de-saida>')
+    entrada = entradas[0]
     os.makedirs(pasta, exist_ok=True)
     caminho_db = os.path.join(pasta, 'produtos-off.db')
     if os.path.exists(caminho_db):
@@ -331,11 +340,11 @@ def main() -> None:
     }
     produtos: dict[str, tuple] = {}
     amostra_sem_qtd: list[tuple] = []
-    for linha in gzip.open(entrada, 'rt', encoding='utf-8'):
+    for linha in (l for e in entradas for l in gzip.open(e, 'rt', encoding='utf-8')):
         st['lidos'] += 1
         p = json.loads(linha)
         lojas = set(p.get('stores_tags') or [])
-        if not entra(p.get('motivos') or [], lojas):
+        if not entra(p.get('motivos') or [], lojas, int(p.get('unique_scans_n') or 0)):
             st['fora_da_abrangencia'] += 1
             continue
         codigo = gtin14(p.get('code') or '')
@@ -375,7 +384,8 @@ def main() -> None:
     db.executescript(DDL)
     db.executemany('INSERT INTO produto VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', sorted(produtos.values()))
     meta = {
-        'fonte': 'Open Food Facts — https://world.openfoodfacts.org',
+        'fonte': ('Open Food Facts (https://world.openfoodfacts.org), Open Products Facts '
+                  '(https://world.openproductsfacts.org) e Open Beauty Facts (https://world.openbeautyfacts.org)'),
         'licenca': 'Open Database License (ODbL) 1.0; conteúdos: Database Contents License (DbCL) 1.0',
         'gerado_em': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'produtos': str(len(produtos)),

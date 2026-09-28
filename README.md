@@ -2,11 +2,13 @@
 
 Base de nomes e quantidades de produtos de supermercado, por código de barras, que o app
 **Bipinho** usa para dar nome a um produto lido pela primeira vez. É uma **base derivada do
-[Open Food Facts](https://world.openfoodfacts.org)** e, por isso, é publicada com a mesma
+[Open Food Facts](https://world.openfoodfacts.org) e das bases irmãs
+[Open Products Facts](https://world.openproductsfacts.org) e
+[Open Beauty Facts](https://world.openbeautyfacts.org)** e, por isso, é publicada com a mesma
 licença (ver [Licença](#licenca)).
 
 *In English:* a derived database of grocery product names and pack sizes by barcode (Portugal and
-the store brands of the chains present in Portugal), built from Open Food Facts and released under
+the store brands of the chains present in Portugal), built from Open Food Facts, Open Products Facts and Open Beauty Facts and released under
 the ODbL. The `.db` file is in the [Releases](../../releases).
 
 ## Descarregar
@@ -16,10 +18,16 @@ e o `extracao.json` (revisão do Open Food Facts usada).
 
 ## O que entra
 
-Produtos do export completo do OFF, com estas regras. A fonte é o Parquet oficial do OFF no
-Hugging Face ([`openfoodfacts/product-database`](https://huggingface.co/datasets/openfoodfacts/product-database),
-`food.parquet`), numa revisão fixa que fica registada no `extracao.json`. Só se descarregam as
-12 colunas usadas (~0,4 GB, mais ~0,1 GB de metadados), não os 13 GB do JSONL diário.
+Produtos de três bases abertas da mesma família, com as regras abaixo:
+
+- **Open Food Facts** (alimentação e bebidas): o Parquet oficial no Hugging Face
+  ([`openfoodfacts/product-database`](https://huggingface.co/datasets/openfoodfacts/product-database),
+  `food.parquet`), numa revisão fixa que fica registada no `extracao.json`. Só se descarregam as
+  12 colunas usadas (~0,4 GB, mais ~0,1 GB de metadados), não os 13 GB do JSONL diário
+  (`scripts/extrair_off.py`).
+- **Open Products Facts** (limpeza, casa, bricolage) e **Open Beauty Facts** (higiene e
+  cosmética): os exports JSONL, pequenos (~40 e ~100 MB), lidos em fluxo
+  (`scripts/extrair_irmas.py`; a ETag de cada um fica no `extracao-irmas.json`).
 
 | Regra | Porquê |
 | --- | --- |
@@ -28,6 +36,7 @@ Hugging Face ([`openfoodfacts/product-database`](https://huggingface.co/datasets
 | Marcas próprias das redes com lojas em Portugal (Hacendado, marcas do Lidl e do Aldi, Auchan/Polegar, Continente, Pingo Doce, Dia/Minipreço, Intermarché…) | Quase metade das compras é marca própria |
 | Lojas só portuguesas ou ibéricas (Continente, Pingo Doce, Mercadona, Minipreço…) | Idem |
 | Redes com lojas cá e noutros países (Lidl, Aldi, Auchan…), só com produtos da Península Ibérica | Evitar o sortido de outros países |
+| Vendidos em Espanha e lidos por 2 ou mais pessoas no OFF, mesmo sem rede com lojas cá | Marcas vendidas nos dois países (Monster, por exemplo) marcadas só com uma loja espanhola |
 
 Ficam **sempre de fora**:
 
@@ -81,8 +90,11 @@ pip install pyarrow
 # 1. Extrair (~0,5 GB por pedidos Range, sem gravar o Parquet; ~40 min numa ligação lenta)
 python scripts/extrair_off.py saida [--revisao <commit do dataset no Hugging Face>]
 
+# 1b. Limpeza, casa e higiene (Open Products Facts e Open Beauty Facts, ~2 min)
+python scripts/extrair_irmas.py saida
+
 # 2. Normalizar e gerar produtos-off.db + relatorio.json + amostra-para-conferir.csv
-python scripts/normalizar_off.py saida/off-superconjunto.jsonl.gz saida
+python scripts/normalizar_off.py saida/off-superconjunto.jsonl.gz saida/opf-superconjunto.jsonl.gz saida/obf-superconjunto.jsonl.gz saida
 
 # Testes das regras
 python -m unittest scripts/test_normalizar_off.py
@@ -108,6 +120,6 @@ entra na base seguinte.
   conteúdos individuais estão sob a
   [Database Contents License (DbCL) v1.0](https://opendatacommons.org/licenses/dbcl/1-0/).
   Ver [LICENCA-DADOS.md](LICENCA-DADOS.md).
-- **Atribuição:** "Dados de produtos: © contribuidores do Open Food Facts
-  ([world.openfoodfacts.org](https://world.openfoodfacts.org)), ODbL."
+- **Atribuição:** "Dados de produtos: © contribuidores do Open Food Facts, do Open Products Facts
+  e do Open Beauty Facts ([openfoodfacts.org](https://world.openfoodfacts.org)), ODbL."
 - **Scripts** (`scripts/`): [MIT](LICENSE).

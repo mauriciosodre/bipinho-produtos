@@ -31,8 +31,10 @@ Hugging Face ([`openfoodfacts/product-database`](https://huggingface.co/datasets
 
 Ficam **sempre de fora**:
 
-- códigos de circulação restrita (EAN-13 começados por 2 e UPC-A começados por 2), porque são
-  etiquetas de balança ou de uso interno e identificam uma só embalagem;
+- códigos de circulação restrita: EAN-13 começados por 2, 02 ou 040–049 (e os UPC-A
+  equivalentes) e EAN-8 começados por 0. São etiquetas de balança ou numeração interna de uma
+  empresa, e o app nunca os procura. Os EAN-8 começados por 2 ficam, porque o app os procura
+  (marcas próprias do Lidl, iguais em todas as lojas);
 - códigos com o dígito de controlo errado;
 - GTIN-14 de caixas (indicador 1–8);
 - produtos sem nome legível, sem marca e sem quantidade.

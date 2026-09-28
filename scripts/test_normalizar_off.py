@@ -24,6 +24,9 @@ class Codigos(unittest.TestCase):
         self.assertIsNone(gtin14('2601234009289'))  # balança
         self.assertIsNone(gtin14('0200000000007'.zfill(13)))
         self.assertIsNone(gtin14('abc'))
+        self.assertIsNone(gtin14('0412345678903'))  # 040–049: uso interno da empresa
+        self.assertIsNone(gtin14('01234565'))  # EAN-8 começado por 0 (RCN-8)
+        self.assertEqual(gtin14('20001230'), '00000020001230')  # EAN-8 com 2: o app procura-o
 
     def test_caixas_gtin14_ficam_de_fora(self):
         self.assertIsNone(gtin14('15601234567899'))

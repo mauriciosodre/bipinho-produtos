@@ -68,9 +68,12 @@ def gtin14(codigo: str) -> str | None:
     soma = sum(int(d) * (3 if i % 2 == 0 else 1) for i, d in enumerate(corpo))
     if (10 - soma % 10) % 10 != controlo:
         return None
-    # Circulação restrita (RN-120): EAN-13 começado por 2 e UPC-A começado por 2 (GTIN-14 "002…").
+    # Circulação restrita (RN-120 do app): EAN-13 começado por 2, 02 ou 040–049 (balança e uso
+    # interno; UPC-A começados por 2 ou 4 caem aqui) e EAN-8 começados por 0 (RCN-8 de uso interno,
+    # GTIN-14 "0000000…"). O app nunca os procura. Os EAN-8 começados por 2 ficam: o app procura-os
+    # (marcas próprias do Lidl, iguais em todas as lojas).
     ean13 = c[1:]
-    if ean13.startswith('2') or ean13.startswith('02'):
+    if ean13.startswith('2') or ean13.startswith('02') or ean13.startswith('04') or c.startswith('0000000'):
         return None
     # GTIN-14 de caixas (indicador 1–8) não é o que se lê numa prateleira: fica de fora.
     if c[0] != '0':

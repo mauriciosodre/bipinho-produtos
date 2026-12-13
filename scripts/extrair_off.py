@@ -40,6 +40,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pyarrow.parquet as pq
 
+from normalizar_off import etiquetas
+
 REPOSITORIO = 'openfoodfacts/product-database'
 FICHEIRO = 'food.parquet'
 AGENTE = 'Bipinho/0.1 (extracao de produtos para app de compras; contacto no repositorio bipinho-produtos)'
@@ -93,13 +95,16 @@ LOJAS_REDES = {
     'el-corte-ingles', 'makro', 'recheio', 'meu-super', 'amanhecer', 'coviran', 'alcampo',
 }
 
+MARCAS_REDES = etiquetas(MARCAS_REDES)
+LOJAS_REDES = etiquetas(LOJAS_REDES)
+
 CODIGO_GS1_PT = re.compile(r'^560\d{10}$')
-PREFIXO_LINGUA = re.compile(r'^[a-z]{2}:')
 
 
-def marcas(p: dict) -> list[str]:
-    # No Parquet as marcas vêm como "xx:intermarche"; no JSONL, sem prefixo.
-    return [PREFIXO_LINGUA.sub('', t) for t in p.get('brands_tags') or []]
+def marcas(p: dict) -> set[str]:
+    # No Parquet as marcas vêm como "xx:intermarche" ou, desde o outono de 2026, também como texto
+    # livre ("Carrefour"); no JSONL, sem prefixo. Tudo passa pela mesma forma das tags.
+    return etiquetas(p.get('brands_tags'))
 
 
 def motivos(p: dict) -> list[str]:
@@ -111,9 +116,9 @@ def motivos(p: dict) -> list[str]:
         m.append('es')
     if CODIGO_GS1_PT.match(str(p.get('code') or '')):
         m.append('gs1pt')
-    if MARCAS_REDES & set(marcas(p)):
+    if MARCAS_REDES & marcas(p):
         m.append('marca')
-    if LOJAS_REDES & set(p.get('stores_tags') or []):
+    if LOJAS_REDES & etiquetas(p.get('stores_tags')):
         m.append('loja')
     return m
 
@@ -127,7 +132,7 @@ def reduzir(p: dict, m: list[str]) -> dict:
         if v not in (None, '', []):
             r[k] = v
     if marcas(p):
-        r['brands_tags'] = marcas(p)
+        r['brands_tags'] = sorted(marcas(p))
     for campo, linguas in (('product_name', LINGUAS_NOME), ('generic_name', LINGUAS_GENERICO)):
         for item in p.get(campo) or []:
             lingua, texto = item.get('lang'), (item.get('text') or '').strip()

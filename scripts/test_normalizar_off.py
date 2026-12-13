@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
 
-from normalizar_off import arrumar_marca, arrumar_nome, entra, escolher_nome, gtin14, legivel, ler_quantidade  # noqa: E402
+from normalizar_off import arrumar_marca, arrumar_nome, entra, escolher_nome, etiqueta, etiquetas, gtin14, legivel, ler_quantidade  # noqa: E402
 
 
 class Codigos(unittest.TestCase):
@@ -161,3 +161,22 @@ class Abrangencia(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Etiquetas(unittest.TestCase):
+    """Desde o outono de 2026 o Parquet do OFF traz lojas e marcas como texto livre."""
+
+    def test_texto_livre_fica_na_forma_das_tags(self):
+        self.assertEqual(etiqueta('Pingo Doce'), 'pingo-doce')
+        self.assertEqual(etiqueta('Intermarché'), 'intermarche')
+        self.assertEqual(etiqueta('El Corte Inglés'), 'el-corte-ingles')
+        self.assertEqual(etiqueta('xx:Lidl'), 'lidl')
+        self.assertEqual(etiqueta('  Aldi Süd '), 'aldi-sud')
+        self.assertEqual(etiqueta('minipreço'), 'minipreco')
+        self.assertEqual(etiqueta('pingo-doce'), 'pingo-doce')
+        self.assertEqual(etiquetas(['Mercadona', '', None, 'mercadona']), {'mercadona'})
+
+    def test_lojas_em_texto_livre_entram(self):
+        self.assertTrue(entra([], etiquetas(['Pingo Doce'])))
+        self.assertTrue(entra(['es'], etiquetas(['Lidl'])))
+        self.assertFalse(entra(['es'], etiquetas(['Carrefour']), scans=1))

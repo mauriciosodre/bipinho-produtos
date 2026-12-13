@@ -34,9 +34,32 @@ import re
 import sqlite3
 import sys
 import time
+import unicodedata
 from dataclasses import dataclass
 
 # --- Abrangência --------------------------------------------------------------------------
+
+_PREFIXO_LINGUA = re.compile(r'^[a-z]{2}:')
+_SEPARADORES = re.compile(r'[^a-z0-9%]+')
+
+
+def etiqueta(texto: str) -> str:
+    """Põe uma loja ou marca na forma das tags do OFF: "Pingo Doce" → "pingo-doce",
+    "Intermarché" → "intermarche", "xx:Lidl" → "lidl".
+
+    Desde o outono de 2026 o Parquet do OFF traz em stores_tags (e em parte das brands_tags) o
+    texto escrito pelas pessoas, com maiúsculas, espaços e acentos; comparado tal e qual, deixava
+    de fora ~21 mil produtos das redes (base de 13/12/2026).
+    """
+    t = _PREFIXO_LINGUA.sub('', (texto or '').strip().lower())
+    t = unicodedata.normalize('NFKD', t)
+    t = ''.join(ch for ch in t if not unicodedata.combining(ch))
+    return _SEPARADORES.sub('-', t).strip('-')
+
+
+def etiquetas(lista) -> set[str]:
+    return {e for e in (etiqueta(str(x)) for x in (lista or []) if x is not None) if e}
+
 
 # Lojas só portuguesas (ou ibéricas): entram mesmo sem o país marcado.
 LOJAS_PT = {
@@ -45,6 +68,8 @@ LOJAS_PT = {
 }
 # Redes com lojas cá e noutros países: entram quando o produto também é da Península Ibérica.
 LOJAS_IBERICAS = {'lidl', 'aldi', 'auchan', 'intermarche', 'dia', 'e-leclerc', 'leclerc', 'spar', 'makro'}
+LOJAS_PT = etiquetas(LOJAS_PT)
+LOJAS_IBERICAS = etiquetas(LOJAS_IBERICAS)
 
 
 # Produtos de Espanha sem rede ibérica marcada entram quando pelo menos esta quantidade de pessoas
@@ -343,7 +368,7 @@ def main() -> None:
     for linha in (l for e in entradas for l in gzip.open(e, 'rt', encoding='utf-8')):
         st['lidos'] += 1
         p = json.loads(linha)
-        lojas = set(p.get('stores_tags') or [])
+        lojas = etiquetas(p.get('stores_tags'))
         if not entra(p.get('motivos') or [], lojas, int(p.get('unique_scans_n') or 0)):
             st['fora_da_abrangencia'] += 1
             continue

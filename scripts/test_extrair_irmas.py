@@ -26,3 +26,17 @@ class Irmas(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class MotivosComTextoLivre(unittest.TestCase):
+    def test_lojas_e_marcas_escritas_a_mao_contam(self):
+        self.assertIn('loja', motivos({'code': '1', 'stores_tags': ['Pingo Doce']}))
+        self.assertIn('loja', motivos({'code': '1', 'stores_tags': ['Intermarché']}))
+        self.assertIn('marca', motivos({'code': '1', 'brands_tags': ['xx:Hacendado']}))
+        self.assertNotIn('loja', motivos({'code': '1', 'stores_tags': ['Carrefour']}))
+
+    def test_reduzir_continua_a_dar_json(self):
+        import json
+        p = {'code': '1', 'brands_tags': ['Lidl', 'xx:milbona'], 'stores_tags': ['Pingo Doce']}
+        r = reduzir(p, motivos(p))
+        self.assertEqual(json.loads(json.dumps(r))['brands_tags'], ['lidl', 'milbona'])

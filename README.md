@@ -96,9 +96,23 @@ python scripts/extrair_irmas.py saida
 # 2. Normalizar e gerar produtos-off.db + relatorio.json + amostra-para-conferir.csv
 python scripts/normalizar_off.py saida/off-superconjunto.jsonl.gz saida/opf-superconjunto.jsonl.gz saida/obf-superconjunto.jsonl.gz saida
 
+# 3. Manter os códigos da base anterior que deixaram de vir nas fontes
+#    (o .db da Release anterior; a base nova manda nos códigos que tem)
+python scripts/juntar_base_anterior.py saida/produtos-off.db anterior/produtos-off.db dados-AAAA-MM-DD
+
 # Testes das regras
-python -m unittest scripts/test_normalizar_off.py
+python -m unittest scripts/test_normalizar_off.py scripts/test_extrair_irmas.py scripts/test_juntar_base_anterior.py
 ```
+
+Notas de 13/12/2026:
+
+- Lojas e marcas passam por `etiqueta()` antes de se compararem ("Pingo Doce" → `pingo-doce`,
+  "Intermarché" → `intermarche`). O Parquet do OFF passou a trazer em `stores_tags` (e em parte
+  das `brands_tags`) o texto escrito pelas pessoas; sem isto, ficavam de fora ~21 mil produtos
+  das redes.
+- O Parquet do Hugging Face deixou de trazer ~13 mil produtos que continuam no OFF, e ~4,6 mil
+  produtos de Espanha desceram para 1 leitura. O passo 3 mantém-nos com os dados da base
+  anterior; o número fica em `meta.herdados` e a origem em `meta.herdados_de`.
 
 ## Conferir a qualidade
 
